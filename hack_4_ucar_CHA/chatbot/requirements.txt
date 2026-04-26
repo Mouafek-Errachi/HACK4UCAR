@@ -1,0 +1,9 @@
+streamlit
+langchain
+langchain-community
+langchain-ollama
+langchain-core
+psycopg2-binary
+sqlalchemy
+python-dotenv
+pandas

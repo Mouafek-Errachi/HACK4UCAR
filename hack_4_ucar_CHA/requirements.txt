@@ -1,0 +1,38 @@
+# HACK4UCAR 2025 - Dependencies
+# Stack Open-Source pour le prototype
+
+# Database
+psycopg[binary]
+psycopg-binary
+
+# AI/LLM
+langchain
+langchain-core
+langchain-openai
+langgraph
+openai>=1.0.0
+
+# Interface
+streamlit
+plotly
+requests
+
+# PDF Generation
+reportlab
+
+# Data
+pandas
+numpy
+scikit-learn
+
+# Cache
+redis
+
+# API
+fastapi
+uvicorn[standard]
+python-dotenv
+
+# Monitoring/Utils
+watchfiles
+httptools

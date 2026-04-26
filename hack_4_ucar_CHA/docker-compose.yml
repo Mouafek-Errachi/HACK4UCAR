@@ -1,0 +1,94 @@
+
+
+services:
+  postgres:
+    image: postgres:latest
+    container_name: faculty_kpi_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: faculty_kpi
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: faculty_kpi_redis
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: faculty_kpi_api
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/faculty_kpi
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  energy_generator:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: faculty_kpi_energy_generator
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/faculty_kpi
+      ENERGY_STREAM_INTERVAL_SEC: 15
+    command: ["python", "scripts/energy_stream_generator.py"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    container_name: faculty_kpi_frontend
+    ports:
+      - "8501:80"
+    depends_on:
+      - api
+      - chatbot
+
+  chatbot:
+    build:
+      context: .
+      dockerfile: Dockerfile.chatbot
+    container_name: faculty_kpi_chatbot
+    ports:
+      - "8502:8501"
+    env_file:
+      - .env
+    environment:
+      IS_DOCKER: "true"
+      DB_HOST: postgres
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: faculty_kpi
+      OLLAMA_HOST: http://host.docker.internal:11434
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
